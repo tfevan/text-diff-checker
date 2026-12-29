@@ -1,10 +1,24 @@
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
+import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
+import { createStructuredData } from './src/seo'
+
+const structuredData = (): Plugin => ({
+  name: 'structured-data',
+  transformIndexHtml: () => [
+    {
+      tag: 'script',
+      attrs: { type: 'application/ld+json' },
+      children: createStructuredData(),
+      injectTo: 'head',
+    },
+  ],
+})
 
 export default defineConfig({
-  plugins: [vue(), tailwindcss()],
+  plugins: [vue(), tailwindcss(), structuredData()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

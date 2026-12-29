@@ -13,6 +13,8 @@ import { useExport } from '@/composables/useExport'
 import { useShortcuts } from '@/composables/useShortcuts'
 import { useTheme } from '@/composables/useTheme'
 import { SAMPLE_MODIFIED, SAMPLE_ORIGINAL } from '@/sample'
+import AppFooter from '@/components/AppFooter.vue'
+import FaqSection from '@/components/FaqSection.vue'
 
 const { original, modified, options, language, comparison, isBusy, error, isEmpty, swap, clear } =
   useDiff()
@@ -113,8 +115,7 @@ useShortcuts({
       </p>
     </main>
 
-    <footer class="mt-auto pt-6 text-center text-xs text-slate-500">
-      Alt + ↑ / ↓ moves between changes · Alt + S swaps · Alt + V toggles the view
-    </footer>
+    <FaqSection />
+    <AppFooter />
   </div>
 </template>
