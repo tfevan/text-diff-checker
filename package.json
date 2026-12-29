@@ -23,7 +23,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "check": "npm run format:check && npm run lint && npm run type-check && npm run test:coverage",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test:e2e": "playwright test"
   },
   "lint-staged": {
     "*.{ts,vue,js}": [
@@ -35,6 +36,7 @@
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@tsconfig/node24": "^24.0.6",
     "@types/node": "^24.19.5",
@@ -42,10 +44,12 @@
     "@vitest/coverage-v8": "^5.1.2",
     "@vue/eslint-config-prettier": "^10.2.0",
     "@vue/eslint-config-typescript": "^14.9.0",
+    "@vue/test-utils": "^2.6.0",
     "@vue/tsconfig": "^0.9.1",
     "eslint": "^10.17.0",
     "eslint-plugin-vue": "^10.14.0",
     "husky": "^9.1.7",
+    "jsdom": "^31.3.0",
     "lint-staged": "^17.7.1",
     "prettier": "^3.10.3",
     "tailwindcss": "^4.3.5",

@@ -1,5 +1,5 @@
 import { hljs } from './languages'
-import type { Language } from './languages'
+import type { Language } from './labels'
 
 export interface Token {
   value: string

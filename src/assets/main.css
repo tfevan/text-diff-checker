@@ -28,6 +28,24 @@
   --syntax-comment: #94a3b8;
 }
 
+@layer base {
+  button:not(:disabled),
+  select,
+  input[type='checkbox'],
+  label:has(input) {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-indigo-500);
+    outline-offset: 2px;
+  }
+}
+
 body {
   @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
   background-image: radial-gradient(60rem 30rem at 50% -10rem, rgb(99 102 241 / 0.18), transparent);

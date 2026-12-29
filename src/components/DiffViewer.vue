@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import type { Comparison } from '@/composables/useDiff'
-import type { DiffRow } from '@/core/diff'
+import { useVirtualList } from '@/composables/useVirtualList'
+import type { Comparison } from '@/core/comparison'
 import { collapseRows } from '@/core/view/rows'
 import type { ViewItem } from '@/core/view/rows'
 import { toUnified } from '@/core/view/unified'
-import type { Side } from '@/core/view/unified'
-import CodeLine from './CodeLine.vue'
+import type { UnifiedItem } from '@/core/view/unified'
 import type { ViewMode } from './DiffToolbar.vue'
+import SplitRow from './SplitRow.vue'
+import UnifiedRow from './UnifiedRow.vue'
 
 const props = defineProps<{
   comparison: Comparison
@@ -15,6 +16,12 @@ const props = defineProps<{
   collapse: boolean
   activeRow: number | null
 }>()
+
+type Entry = { key: string } & (
+  | { kind: 'gap'; start: number; count: number }
+  | { kind: 'split'; item: Extract<ViewItem, { kind: 'row' }> }
+  | { kind: 'unified'; item: Extract<UnifiedItem, { kind: 'line' }> }
+)
 
 const container = useTemplateRef('container')
 const expanded = ref(new Set<number>())
@@ -29,22 +36,26 @@ const items = computed<ViewItem[]>(() =>
     ? collapseRows(rows.value, expanded.value)
     : rows.value.map((row, index) => ({ kind: 'row', index, row })),
 )
-const unified = computed(() => toUnified(items.value))
 
-const BACKGROUNDS = {
-  insert: 'bg-emerald-500/10',
-  delete: 'bg-rose-500/10',
-  ignored: 'opacity-50',
-  equal: '',
-}
-const MARKS = { left: 'rounded-sm bg-rose-500/30', right: 'rounded-sm bg-emerald-500/30' }
-const SIGNS = { insert: '+', delete: '−', ignored: '', equal: '' }
-const SIDES: Side[] = ['left', 'right']
+const entries = computed<Entry[]>(() => {
+  if (props.view === 'unified') {
+    return toUnified(items.value).map((item) =>
+      item.kind === 'gap' ? item : { kind: 'unified', key: `u-${item.key}`, item },
+    )
+  }
 
-function sideType(row: DiffRow, side: Side): keyof typeof BACKGROUNDS {
-  if (row.type === 'equal' || row.type === 'ignored') return row.type
-  return side === 'left' ? 'delete' : 'insert'
-}
+  return items.value.map((item) =>
+    item.kind === 'gap'
+      ? { ...item, key: `gap-${String(item.start)}` }
+      : { kind: 'split', key: `s-${String(item.index)}`, item },
+  )
+})
+
+const { range, paddingTop, paddingBottom, onScroll, scrollToIndex } = useVirtualList(
+  container,
+  () => entries.value.map((entry) => entry.key),
+)
+const visible = computed(() => entries.value.slice(range.value.start, range.value.end))
 
 watch(rows, () => {
   expanded.value = new Set()
@@ -52,12 +63,14 @@ watch(rows, () => {
 
 watch(
   () => props.activeRow,
-  async (index) => {
-    if (index === null) return
+  async (row) => {
+    if (row === null) return
     await nextTick()
-    container.value
-      ?.querySelector(`[data-row="${String(index)}"]`)
-      ?.scrollIntoView({ block: 'center' })
+
+    const index = entries.value.findIndex(
+      (entry) => entry.kind !== 'gap' && entry.item.index === row,
+    )
+    if (index !== -1) await scrollToIndex(index)
   },
 )
 </script>
@@ -67,76 +80,34 @@ watch(
     <p v-if="!hasChanges" role="status" class="border-b border-line p-3 text-center text-sm">
       ✅ No differences found with the current options.
     </p>
-    <div ref="container" class="max-h-[70vh] overflow-auto font-mono text-[13px] leading-6">
-      <template v-if="view === 'split'">
-        <template
-          v-for="item in items"
-          :key="item.kind === 'gap' ? `gap-${item.start}` : item.index"
+    <div
+      ref="container"
+      tabindex="0"
+      class="max-h-[70vh] overflow-auto font-mono text-[13px] leading-6"
+      @scroll.passive="onScroll"
+    >
+      <div :style="{ paddingTop: `${paddingTop}px`, paddingBottom: `${paddingBottom}px` }">
+        <div
+          v-for="entry in visible"
+          :key="entry.key"
+          :data-key="entry.key"
+          :class="{
+            'outline-2 -outline-offset-2 outline-indigo-500':
+              entry.kind !== 'gap' && entry.item.index === activeRow,
+          }"
         >
           <button
-            v-if="item.kind === 'gap'"
+            v-if="entry.kind === 'gap'"
             type="button"
             class="gap"
-            @click="expanded.add(item.start)"
+            @click="expanded.add(entry.start)"
           >
-            ⋯ Show {{ item.count }} unchanged lines
+            ⋯ Show {{ entry.count }} unchanged lines
           </button>
-          <div
-            v-else
-            :data-row="item.index"
-            class="grid grid-cols-2 divide-x divide-line"
-            :class="{ 'outline-2 -outline-offset-2 outline-indigo-500': item.index === activeRow }"
-          >
-            <div
-              v-for="side in SIDES"
-              :key="side"
-              class="grid grid-cols-[3rem_1rem_minmax(0,1fr)]"
-              :class="item.row[side] ? BACKGROUNDS[sideType(item.row, side)] : 'bg-slate-500/5'"
-            >
-              <template v-if="item.row[side]">
-                <span class="gutter">{{ item.row[side].number }}</span>
-                <span class="select-none">{{ SIGNS[sideType(item.row, side)] }}</span>
-                <CodeLine
-                  :line="item.row[side]"
-                  :tokens="comparison[side]"
-                  :mark-class="MARKS[side]"
-                />
-              </template>
-            </div>
-          </div>
-        </template>
-      </template>
-
-      <template v-else>
-        <template v-for="item in unified" :key="item.key">
-          <button
-            v-if="item.kind === 'gap'"
-            type="button"
-            class="gap"
-            @click="expanded.add(item.start)"
-          >
-            ⋯ Show {{ item.count }} unchanged lines
-          </button>
-          <div
-            v-else
-            :data-row="item.index"
-            class="grid grid-cols-[3rem_3rem_1rem_minmax(0,1fr)]"
-            :class="[
-              BACKGROUNDS[item.type],
-              { 'outline-2 -outline-offset-2 outline-indigo-500': item.index === activeRow },
-            ]"
-          >
-            <span class="gutter">{{ item.oldNumber }}</span>
-            <span class="gutter">{{ item.newNumber }}</span>
-            <span class="select-none">{{ SIGNS[item.type] }}</span>
-            <CodeLine
-              :line="item.line"
-              :tokens="comparison[item.side]"
-              :mark-class="MARKS[item.side]"
-            />
-          </div>
-        </template>
-      </template>
+          <SplitRow v-else-if="entry.kind === 'split'" :row="entry.item.row" :comparison />
+          <UnifiedRow v-else :item="entry.item" :comparison />
+        </div>
+      </div>
     </div>
   </section>
 </template>

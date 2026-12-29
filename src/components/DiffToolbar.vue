@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DiffOptions } from '@/core/diff'
-import { LANGUAGE_LABELS } from '@/core/highlight/languages'
-import type { Language, LanguageChoice } from '@/core/highlight/languages'
+import { LANGUAGE_LABELS } from '@/core/highlight/labels'
+import type { Language, LanguageChoice } from '@/core/highlight/labels'
 
 export type ViewMode = 'split' | 'unified'
 

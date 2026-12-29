@@ -5,7 +5,7 @@ import { globalIgnores } from 'eslint/config'
 
 export default defineConfigWithVueTs(
   { files: ['**/*.{ts,vue}'] },
-  globalIgnores(['dist/**', 'coverage/**']),
+  globalIgnores(['dist/**', 'coverage/**', 'test-results/**', 'playwright-report/**']),
   pluginVue.configs['flat/recommended'],
   vueTsConfigs.strictTypeChecked,
   vueTsConfigs.stylisticTypeChecked,
