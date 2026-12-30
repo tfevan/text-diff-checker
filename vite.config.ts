@@ -3,7 +3,7 @@ import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
-import { createStructuredData } from './src/seo'
+import { createStructuredData } from './src/seo.ts'
 
 const structuredData = (): Plugin => ({
   name: 'structured-data',
