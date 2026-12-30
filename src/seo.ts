@@ -1,4 +1,4 @@
-import { FAQS } from './faq'
+import { FAQS } from './faq.ts'
 
 export const SITE_URL = 'https://text-diff.talhaf.com/'
 
